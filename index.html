@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="az">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Surebet Kalkulyator Pro</title>
+
+    <style>
+        body {
+            background: #0e1220;
+            color: #e2e8f0;
+            font-family: Inter, Arial;
+            padding: 26px;
+        }
+
+        .wrap {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        h1 {
+            margin: 0 0 12px;
+            font-size: 24px;
+        }
+
+        .card {
+            background: #131a2c;
+            padding: 18px;
+            border-radius: 12px;
+            margin-top: 14px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 4px;
+            margin-top: 9px;
+            color: #9aa4b2;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #25304d;
+            background: #0d1424;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 8px;
+            margin-top: 12px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        #calc {
+            background: #38bdf8;
+            color: #03252e;
+        }
+
+        #reset {
+            background: transparent;
+            border: 1px solid #4b5a7a;
+            color: #9aa4b2;
+            margin-left: 8px;
+        }
+
+        .result {
+            margin-top: 14px;
+            padding: 14px;
+            background: #0d182b;
+            border-radius: 10px;
+            color: #c7f5ff;
+            white-space: pre-wrap;
+        }
+
+        .list {
+            padding-left: 10px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            color: #9bd5ff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <h1>Surebet Kalkulyatoru</h1>
+
+        <div class="card">
+            <label>O₁ — 1-ci oyunçuya qoyduğun əmsal</label>
+            <input id="o1" type="number" step="0.01" value="2.25">
+
+            <label>B₁ — 1-ci oyunçuya qoyduğun pul (AZN)</label>
+            <input id="b1" type="number" step="0.01" value="100">
+
+            <label>O₂ (real-time və ya manual) — 2-ci oyunçunun hazırki əmsalı</label>
+            <input id="o2" type="number" step="0.01" placeholder="Hazırkı O₂">
+
+            <button id="calc">Hesabla</button>
+            <button id="reset">Reset</button>
+
+            <div id="output" class="result">Nəticə burada görünəcək...</div>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id)
+        const num = x => parseFloat(String(x).replace(",", ".")) || 0
+
+        function compute() {
+            const O1 = num($("o1").value)
+            const B1 = num($("b1").value)
+            const O2_current = num($("o2").value)
+
+            const out = $("output")
+
+            if (O1 <= 1 || B1 <= 0) {
+                out.textContent = "Xahiş edirəm O₁ > 1 və B₁ > 0 olsun."
+                return
+            }
+
+            // Minimum O₂
+            const O2_min = O1 / (O1 - 1)
+
+            let text = ""
+            text += `🔵 Minimum lazım olan O₂: ${O2_min.toFixed(3)}\n`
+
+            // Hardcoded recommended O2 levels
+            const O2_list = [
+                O2_min + 0.10,
+                O2_min + 0.20,
+                O2_min + 0.30,
+                2.0, 2.2, 2.5, 3.0, 3.5, 4.0
+            ].filter(v => v > O2_min + 0.05)   // Minimumdan yüksək olanlar
+
+            text += `\n🟣 Tövsiyə olunan O₂ əmsalları və lazım olan Q₂:\n`
+
+            O2_list.forEach(O2 => {
+                const B2 = (B1 * O1) / O2
+                const profit = (B1 * O1) - (B1 + B2)
+
+                text += `\n  → O₂ = ${O2.toFixed(2)}  ⇒  Q₂ = ${B2.toFixed(2)} AZN   (qazanc: ${profit.toFixed(2)} AZN)`
+            })
+
+            // If current O2 exists
+            if (O2_current > 1) {
+                text += `\n\n🟡 Hazırkı O₂: ${O2_current}\n`
+
+                if (O2_current <= O2_min) {
+                    text += `❌ Bu hazırkı O₂ ilə qazancla çıxmaq olmaz.`
+                } else {
+                    const B2_now = (B1 * O1) / O2_current
+                    const profit1 = B1 * O1 - (B1 + B2_now)
+                    const profit2 = B2_now * O2_current - (B1 + B2_now)
+
+                    text += `\n✔ Q₂ qoymalı olduğun məbləğ: ${B2_now.toFixed(2)} AZN`
+                    text += `\n✔ Q₁ udarsa qazanc: ${profit1.toFixed(2)} AZN`
+                    text += `\n✔ Q₂ udarsa qazanc: ${profit2.toFixed(2)} AZN`
+                }
+            }
+
+            out.textContent = text
+        }
+
+        $("calc").onclick = compute
+        $("reset").onclick = () => {
+            $("o1").value = 2.25
+            $("b1").value = 100
+            $("o2").value = ""
+            compute()
+        }
+
+        compute()
+    </script>
+</body>
+
+</html>
